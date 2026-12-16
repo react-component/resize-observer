@@ -10,12 +10,7 @@ export default function useResizeObserver(
   onSyncResize?: OnResize,
 ) {
   // ============================= Size =============================
-  const sizeRef = React.useRef<SizeInfo>({
-    width: -1,
-    height: -1,
-    offsetWidth: -1,
-    offsetHeight: -1,
-  });
+  const sizeRef = React.useRef<(SizeInfo & { target: HTMLElement }) | null>(null);
 
   // =========================== Observe ============================
 
@@ -31,22 +26,30 @@ export default function useResizeObserver(
      */
     const fixedWidth = Math.floor(width);
     const fixedHeight = Math.floor(height);
+    const previousSize = sizeRef.current;
 
     if (
-      sizeRef.current.width !== fixedWidth ||
-      sizeRef.current.height !== fixedHeight ||
-      sizeRef.current.offsetWidth !== offsetWidth ||
-      sizeRef.current.offsetHeight !== offsetHeight
+      previousSize?.target !== target ||
+      previousSize.width !== fixedWidth ||
+      previousSize.height !== fixedHeight ||
+      previousSize.offsetWidth !== offsetWidth ||
+      previousSize.offsetHeight !== offsetHeight
     ) {
-      const size = { width: fixedWidth, height: fixedHeight, offsetWidth, offsetHeight };
-      sizeRef.current = size;
+      sizeRef.current = {
+        target,
+        width: fixedWidth,
+        height: fixedHeight,
+        offsetWidth,
+        offsetHeight,
+      };
 
       // IE is strange, right?
       const mergedOffsetWidth = offsetWidth === Math.round(width) ? width : offsetWidth;
       const mergedOffsetHeight = offsetHeight === Math.round(height) ? height : offsetHeight;
 
       const sizeInfo = {
-        ...size,
+        width: fixedWidth,
+        height: fixedHeight,
         offsetWidth: mergedOffsetWidth,
         offsetHeight: mergedOffsetHeight,
       };
