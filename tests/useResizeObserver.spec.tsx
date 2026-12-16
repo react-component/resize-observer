@@ -1,10 +1,42 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { useEvent } from '@rc-component/util';
 import React from 'react';
 import { useResizeObserver } from '../src';
-import { _el as elementListeners } from '../src/utils/observerUtil';
+import { _el as elementListeners, _rs as notifyResize } from '../src/utils/observerUtil';
 
 describe('useResizeObserver', () => {
+  it('reports a new target even when its size matches the previous target', async () => {
+    const first = document.createElement('div');
+    const second = document.createElement('div');
+    const onResize = jest.fn();
+    const { rerender } = renderHook(({ target }) => useResizeObserver(true, target, onResize), {
+      initialProps: { target: first },
+    });
+
+    const resize = (target: HTMLElement) =>
+      act(async () => {
+        notifyResize([
+          {
+            target,
+            contentRect: target.getBoundingClientRect(),
+            borderBoxSize: [],
+            contentBoxSize: [],
+            devicePixelContentBoxSize: [],
+          },
+        ]);
+      });
+
+    await resize(first);
+    expect(onResize).toHaveBeenCalledWith(expect.any(Object), first);
+
+    rerender({ target: second });
+    await resize(second);
+    expect(onResize).toHaveBeenNthCalledWith(2, onResize.mock.calls[0][0], second);
+
+    await resize(second);
+    expect(onResize).toHaveBeenCalledTimes(2);
+  });
+
   it('should observe latest element when target getter closes over stateful ref value', async () => {
     function Demo() {
       const [element, setElement] = React.useState<HTMLElement | null>(null);
